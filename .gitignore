@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AegisLLM audit log (local data)
+audit.db
+test_audit.db
