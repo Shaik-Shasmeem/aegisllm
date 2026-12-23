@@ -12,7 +12,7 @@ from backend import config
 from backend.schemas import AuditEvent
 
 # These fields are lists, so we store them in the database as JSON text.
-JSON_FIELDS = ["reasons", "detected_types", "tool_calls", "retrieved_docs", "sanitised_docs", "dropped_docs"]
+JSON_FIELDS = ["reasons", "detected_types", "tool_calls", "retrieved_docs", "sanitised_docs", "dropped_docs", "latency_ms"]
 
 
 def connect() -> sqlite3.Connection:
@@ -28,19 +28,25 @@ def init_db() -> None:
             """
             CREATE TABLE IF NOT EXISTS audit_events (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                timestamp TEXT, user_id TEXT, session_id TEXT, action TEXT,
+                timestamp TEXT, user_id TEXT, session_id TEXT, role TEXT, action TEXT,
                 reasons TEXT, risk_score REAL, risk_level TEXT,
                 detected_types TEXT, tool_calls TEXT,
                 retrieved_docs TEXT, sanitised_docs TEXT, dropped_docs TEXT,
                 prompt_preview TEXT, forwarded_to_llm INTEGER,
-                output_redacted INTEGER, llm_error TEXT
+                output_redacted INTEGER, llm_error TEXT, latency_ms TEXT
             )
             """
         )
         # An audit.db made by an older version may lack newer columns: add them.
+        newer_columns = {
+            "sanitised_docs": "TEXT DEFAULT '[]'",
+            "role": "TEXT DEFAULT 'employee'",
+            "latency_ms": "TEXT DEFAULT '{}'",
+        }
         existing = {row["name"] for row in conn.execute("PRAGMA table_info(audit_events)")}
-        if "sanitised_docs" not in existing:
-            conn.execute("ALTER TABLE audit_events ADD COLUMN sanitised_docs TEXT DEFAULT '[]'")
+        for name, definition in newer_columns.items():
+            if name not in existing:
+                conn.execute(f"ALTER TABLE audit_events ADD COLUMN {name} {definition}")
 
 
 def write_event(event: AuditEvent) -> None:

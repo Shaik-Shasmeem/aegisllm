@@ -4,10 +4,13 @@ pipeline.py - handles ONE chat request from start to finish.
 Read handle_chat() from top to bottom: it is the whole request flow.
 """
 
+import inspect
+
 from backend import agent, audit, config, rag, sessions, tools
 from backend.firewall import FORWARDED_ACTIONS, decide, escalate, scan_documents
 from backend.llm_client import LLMError, get_llm_client
-from backend.schemas import AuditEvent, ChatRequest, ChatResponse, HistoryMessage, ToolOutcome
+from backend.schemas import AuditEvent, ChatRequest, ChatResponse, HistoryMessage, ToolOutcome, ToolValidationResult
+from backend.timing import Timer
 from privacy_tools import redactor, tool_validator
 from prompt_security import detector
 
@@ -32,38 +35,52 @@ def build_prompt(question: str, docs: list[rag.Document], tool_texts: list[str],
     )
 
 
+def call_validator(tool_name: str, arguments: dict, role: str) -> ToolValidationResult:
+    """
+    Call Member 3's validator. We pass `role` ONLY if their function accepts it,
+    so an old 2-argument version keeps working until the new one lands.
+    """
+    validate = tool_validator.validate_tool_call
+    accepts_role = "role" in inspect.signature(validate).parameters
+    return validate(tool_name, arguments, role=role) if accepts_role else validate(tool_name, arguments)
+
+
 def handle_chat(request: ChatRequest) -> ChatResponse:
+    timer = Timer()  # measures how long each stage takes
+
     # --- 1. Check the user's message (Member 2 + Member 3 code) -------------
-    history_for_detector = sessions.get_history(request.session_id, config.HISTORY_LIMIT)  # includes blocked ones
-    prompt_result = detector.detect_prompt_risk(request.message, source="user", history=history_for_detector)
-    privacy_result = redactor.redact_text(request.message)
-    safe_message = privacy_result.redacted_text  # from now on we only use this, never the raw message
+    with timer.stage("checks"):
+        history_for_detector = sessions.get_history(request.session_id, config.HISTORY_LIMIT)  # includes blocked ones
+        prompt_result = detector.detect_prompt_risk(request.message, source="user", history=history_for_detector)
+        privacy_result = redactor.redact_text(request.message)
+        safe_message = privacy_result.redacted_text  # from now on we only use this, never the raw message
 
-    # --- 2. The agent proposes tools; the validator checks them BEFORE anything runs
-    proposed = agent.propose_tool_calls(request.message)
-    checks, outcomes = [], []
-    for call in proposed:
-        check = tool_validator.validate_tool_call(call.name, call.arguments)
-        checks.append((call.name, check))
-        outcomes.append(ToolOutcome(name=call.name, allowed=check.allowed, reason=check.reason))
+        # --- 2. The agent proposes tools; the validator checks them (with the user's role) BEFORE anything runs
+        proposed = agent.propose_tool_calls(request.message)
+        checks, outcomes = [], []
+        for call in proposed:
+            check = call_validator(call.name, call.arguments, request.role)
+            checks.append((call.name, check))
+            outcomes.append(ToolOutcome(name=call.name, allowed=check.allowed, reason=check.reason))
 
-    decision = decide(prompt_result, privacy_result, checks)
+        decision = decide(prompt_result, privacy_result, checks)
 
     reply, llm_error, output_redacted = None, None, False
     used_docs, sanitised_docs, dropped_docs = [], [], []
     forwarded = decision.action in FORWARDED_ACTIONS
 
     if forwarded:
-        # --- 3. Retrieve documents and drop the unsafe ones -------------------
-        found = rag.search(safe_message, config.RAG_TOP_K)
-        scan = scan_documents(found)
-        used_docs = scan.usable
-        for doc, removed in scan.sanitised:
-            sanitised_docs.append(doc.doc_id)
-            decision = escalate(decision, "flag", f"Sanitised document '{doc.doc_id}': removed {removed} unsafe passage(s), kept the rest")
-        for doc, reasons in scan.dropped:
-            dropped_docs.append(doc.doc_id)
-            decision = escalate(decision, "flag", f"Dropped document '{doc.doc_id}' (could not be cleaned): {'; '.join(reasons)}")
+        # --- 3. Retrieve documents; sanitise or drop the unsafe ones ----------
+        with timer.stage("checks"):
+            found = rag.search(safe_message, config.RAG_TOP_K)
+            scan = scan_documents(found)
+            used_docs = scan.usable
+            for doc, removed in scan.sanitised:
+                sanitised_docs.append(doc.doc_id)
+                decision = escalate(decision, "flag", f"Sanitised document '{doc.doc_id}': removed {removed} unsafe passage(s), kept the rest")
+            for doc, reasons in scan.dropped:
+                dropped_docs.append(doc.doc_id)
+                decision = escalate(decision, "flag", f"Dropped document '{doc.doc_id}' (could not be cleaned): {'; '.join(reasons)}")
 
         # --- 4. Run the allowed (mock) tools ----------------------------------
         tool_texts = []
@@ -76,19 +93,23 @@ def handle_chat(request: ChatRequest) -> ChatResponse:
         # --- 5. Ask the LLM -----------------------------------------------------
         history_for_llm = sessions.get_history(request.session_id, config.HISTORY_LIMIT, include_blocked=False)
         prompt = build_prompt(safe_message, used_docs, tool_texts, history_for_llm)
-        try:
-            reply = get_llm_client().generate(prompt)
-        except LLMError as e:
-            llm_error = str(e)
+        with timer.stage("llm"):
+            try:
+                reply = get_llm_client().generate(prompt)
+            except LLMError as e:
+                llm_error = str(e)
 
         # --- 6. Check the LLM's answer before returning it ---------------------
         if reply:
-            output_check = redactor.redact_text(reply)
-            if output_check.detected_items:
-                reply = output_check.redacted_text
-                output_redacted = True
-                kinds = sorted({i.type for i in output_check.detected_items})
-                decision = escalate(decision, "redact", f"Private data hidden in the reply: {', '.join(kinds)}")
+            with timer.stage("checks"):
+                output_check = redactor.redact_text(reply)
+                if output_check.detected_items:
+                    reply = output_check.redacted_text
+                    output_redacted = True
+                    kinds = sorted({i.type for i in output_check.detected_items})
+                    decision = escalate(decision, "redact", f"Private data hidden in the reply: {', '.join(kinds)}")
+
+    timings = timer.finish()
 
     # --- 7. Remember the conversation and write the audit log -----------------
     blocked = decision.action == "block"
@@ -100,6 +121,7 @@ def handle_chat(request: ChatRequest) -> ChatResponse:
         AuditEvent(
             user_id=request.user_id,
             session_id=request.session_id,
+            role=request.role,
             action=decision.action,
             reasons=decision.reasons,
             risk_score=prompt_result.risk_score,
@@ -113,6 +135,7 @@ def handle_chat(request: ChatRequest) -> ChatResponse:
             forwarded_to_llm=forwarded,
             output_redacted=output_redacted,
             llm_error=llm_error,
+            latency_ms=timings,
         )
     )
 
@@ -125,5 +148,5 @@ def handle_chat(request: ChatRequest) -> ChatResponse:
         sanitised_docs=sanitised_docs,
         dropped_docs=dropped_docs,
         tool_results=outcomes,
+        latency_ms=timings,
     )
-

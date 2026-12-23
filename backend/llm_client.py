@@ -5,6 +5,7 @@ The rest of the backend only uses ONE function:  get_llm_client().generate(promp
 So switching provider never changes any other file - just edit LLM_PROVIDER in .env.
 """
 
+import re
 import time
 
 import httpx
@@ -29,6 +30,8 @@ def _explain_error(provider: str, error: Exception, api_key: str) -> str:
         except (ValueError, KeyError, TypeError):
             detail = error.response.text[:300]
         message = f"{provider} call failed: HTTP {status} - {detail}"
+    elif isinstance(error, httpx.ConnectError) and provider == "Ollama":
+        message = f"Ollama call failed: cannot connect to {config.OLLAMA_BASE_URL}. Is Ollama running (`ollama serve`)?"
     else:
         message = f"{provider} call failed: {type(error).__name__}: {error}"
     return message.replace(api_key, "***") if api_key else message
@@ -114,6 +117,32 @@ class GroqClient(LLMClient):
         return text
 
 
+class OllamaClient(LLMClient):
+    """Open-source models running locally with Ollama (https://ollama.com). No API key needed."""
+
+    DEFAULT_MODEL = "qwen3:4b"
+
+    def generate(self, prompt: str) -> str:
+        model = config.LLM_MODEL or self.DEFAULT_MODEL
+        body = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "stream": False,
+            "think": False,  # qwen3 can "think" first; we only want the final answer
+            "options": {"num_predict": config.LLM_MAX_TOKENS},
+        }
+        try:
+            r = _post_with_retry(f"{config.OLLAMA_BASE_URL.rstrip('/')}/api/chat", json=body)
+            data = r.json()
+            text = data["message"]["content"]
+        except (httpx.HTTPError, KeyError, ValueError) as e:
+            raise LLMError(_explain_error("Ollama", e, "")) from e
+        text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()  # in case the model thought anyway
+        if data.get("done_reason") == "length":
+            text += TRUNCATION_NOTICE
+        return text
+
+
 class MockClient(LLMClient):
     """
     Fake LLM for tests and demos: no internet, no API key.
@@ -129,7 +158,7 @@ class MockClient(LLMClient):
 
 def get_llm_client() -> LLMClient:
     """Pick the client based on LLM_PROVIDER in .env."""
-    providers = {"gemini": GeminiClient, "groq": GroqClient, "mock": MockClient}
+    providers = {"gemini": GeminiClient, "groq": GroqClient, "ollama": OllamaClient, "mock": MockClient}
     if config.LLM_PROVIDER not in providers:
         raise LLMError(f"Unknown LLM_PROVIDER '{config.LLM_PROVIDER}'. Use: {', '.join(providers)}")
     return providers[config.LLM_PROVIDER]()

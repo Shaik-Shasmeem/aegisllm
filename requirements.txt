@@ -4,3 +4,5 @@ pydantic>=2
 httpx
 python-dotenv
 pytest
+pypdf
+reportlab  # only needed to re-create the demo PDF (scripts/make_demo_pdf.py)

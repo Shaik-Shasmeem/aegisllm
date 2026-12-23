@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AegisLLM audit log</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; font-size: 14px; }
+    .allow { background: #e6f7e6; } .block { background: #fde8e8; }
+    .redact { background: #fff6dd; } .flag { background: #e8f0fd; }
+  </style>
+</head>
+<body>
+  <!-- Member 4: this is a tiny PLACEHOLDER dashboard. Replace it with the real one. -->
+  <h1>AegisLLM audit log</h1>
+  <p>Data comes from <code>GET /audit</code>. <button id="reload">Refresh</button></p>
+  <table>
+    <thead><tr><th>Time</th><th>Role</th><th>Action</th><th>Reasons</th><th>Prompt (redacted)</th><th>Total ms</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <script>
+    async function load() {
+      const events = await (await fetch("/audit?limit=50")).json();
+      const body = document.getElementById("rows");
+      body.replaceChildren();
+      for (const e of events) {
+        const tr = document.createElement("tr");
+        tr.className = e.action;
+        // textContent (not innerHTML) so text from users can never run as HTML/JS
+        for (const text of [e.timestamp, e.role, e.action, e.reasons.join("; "), e.prompt_preview, e.latency_ms.total_ms]) {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      }
+    }
+    document.getElementById("reload").onclick = load;
+    load();
+  </script>
+</body>
+</html>

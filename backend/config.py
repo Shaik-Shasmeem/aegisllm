@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 load_dotenv()  # reads the .env file in the project folder, if it exists
 
-# Which LLM company to use: "gemini" (default), "groq", or "mock" (fake, for testing offline)
+# Which LLM to use: "gemini" (default), "groq", "ollama" (open-source, local), or "mock" (fake, for testing offline)
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").lower()
 
 # Which model. Leave empty to use the default model of the chosen provider.
@@ -32,3 +32,6 @@ RAG_TOP_K = int(os.getenv("RAG_TOP_K", "3"))
 
 # Maximum length of the LLM's answer, in tokens (1 token is about 4 characters)
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2048"))
+
+# Ollama = open-source models running on your own computer (no API key needed)
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")

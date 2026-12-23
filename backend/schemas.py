@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 RiskLevel = Literal["low", "medium", "high"]
 Action = Literal["allow", "block", "redact", "flag"]
 Source = Literal["user", "retrieved"]  # where a piece of text came from
+Role = Literal["employee", "admin", "guest"]  # who is asking (decides which tools are allowed)
 
 
 class HistoryMessage(BaseModel):
@@ -93,6 +94,7 @@ class ChatRequest(BaseModel):
     message: str
     user_id: str = "anonymous"
     session_id: str = "default"  # same session_id = same conversation (backend remembers it)
+    role: Role = "employee"      # least privilege: the validator can allow different tools per role
 
 
 class FirewallDecision(BaseModel):
@@ -100,6 +102,14 @@ class FirewallDecision(BaseModel):
 
     action: Action        # allow / block / redact / flag
     reasons: list[str]    # why we decided this (collected from all checks)
+
+
+class Timings(BaseModel):
+    """How long each stage took, in milliseconds."""
+
+    checks_ms: float = 0.0  # all firewall work: detector, redactor, tool validator, retrieval + doc scan, reply check
+    llm_ms: float = 0.0     # the LLM call only
+    total_ms: float = 0.0   # the whole request (before the audit row is written)
 
 
 class ChatResponse(BaseModel):
@@ -113,6 +123,7 @@ class ChatResponse(BaseModel):
     sanitised_docs: list[str] = []   # ids of docs that were CLEANED (unsafe passages removed, rest used)
     dropped_docs: list[str] = []     # ids of docs removed completely because they could not be cleaned
     tool_results: list[ToolOutcome] = []
+    latency_ms: Timings = Timings()
 
 
 def _now() -> str:
@@ -126,6 +137,7 @@ class AuditEvent(BaseModel):
     timestamp: str = Field(default_factory=_now)
     user_id: str
     session_id: str
+    role: Role = "employee"
     action: Action
     reasons: list[str]
     risk_score: float
@@ -139,3 +151,4 @@ class AuditEvent(BaseModel):
     forwarded_to_llm: bool
     output_redacted: bool = False     # True if the LLM reply contained private data we hid
     llm_error: Optional[str] = None
+    latency_ms: Timings = Timings()

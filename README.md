@@ -24,7 +24,14 @@ copy .env.example .env        # then put your API key in .env
 
 `.env` is ignored by git. Never commit your key. No key yet? Set `LLM_PROVIDER=mock` in `.env`.
 
-Switch to Groq: set `LLM_PROVIDER=groq` and `GROQ_API_KEY=...`. Nothing else changes.
+Switch LLM by editing `.env` only:
+
+| `LLM_PROVIDER` | Needs | Default model |
+|---|---|---|
+| `gemini` | `GEMINI_API_KEY` | `gemini-3.5-flash-lite` |
+| `groq` | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
+| `ollama` (open-source, runs on your machine) | Ollama installed, `ollama pull qwen3:4b`, `OLLAMA_BASE_URL` | `qwen3:4b` |
+| `mock` | nothing | fake LLM for tests |
 
 ## Run
 
@@ -32,7 +39,16 @@ Switch to Groq: set `LLM_PROVIDER=groq` and `GROQ_API_KEY=...`. Nothing else cha
 uvicorn backend.main:app --reload
 ```
 
-Open http://localhost:8000/docs to try `POST /chat` and `GET /audit`.
+- http://localhost:8000/docs - try the API in the browser
+- http://localhost:8000/dashboard/ - the dashboard (files in `dashboard/`)
+- `POST /chat` - our API; `GET /audit` - decision log; `POST /v1/chat/completions` - OpenAI-compatible drop-in proxy (point any OpenAI client at `http://localhost:8000/v1`)
+
+## Evaluate
+
+```
+python -m tests.redteam.run_eval
+```
+Writes `docs/evaluation.md` (attack success rate with vs without the firewall, benign refusal rate, latency).
 
 ## Test
 
