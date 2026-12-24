@@ -73,3 +73,12 @@ def test_file_path_blocked():
 def test_unknown_tool_blocked():
     result = validate_tool_call("run_code", {}, "admin")
     assert result.allowed is False
+
+def test_us_phone_redaction():
+    result = redact_text("Phone: 555-123-4567")
+    assert "[PHONE]" in result.redacted_text
+
+
+def test_indian_phone_with_space_redaction():
+    result = redact_text("Phone: +91 98765 43210")
+    assert "[PHONE]" in result.redacted_text
