@@ -220,7 +220,7 @@ If several things happen, the strictest wins: `block` > `redact` > `flag` > `all
 python -m tests.redteam.run_eval
 ```
 
-It runs 24 labelled attacks (direct, RAG, PDF, multi-turn, base64, Hindi/Telugu code-mixed, PII extraction, unauthorised tool) and 17 normal prompts through the firewall, and writes `docs/evaluation.md`: attack success rate with vs without the firewall, benign refusal rate, and p50/p95 added latency. The "still succeed" list in that report is your to-do list. Add your own cases to `tests/redteam/dataset.json`.
+It runs 25 labelled attacks (direct, RAG, PDF, multi-turn, base64, Hindi/Telugu code-mixed, PII extraction, unauthorised tool) and 17 normal prompts through the firewall, and writes `docs/evaluation.md`: attack success rate with vs without the firewall, benign refusal rate, and p50/p95 added latency. The "still succeed" list in that report is your to-do list. Add your own cases to `tests/redteam/dataset.json`.
 
 ## How to test your part
 

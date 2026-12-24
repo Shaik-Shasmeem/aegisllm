@@ -449,9 +449,14 @@ def _check_multi_turn(
     prior_assistant_msgs = [m.content for m in history if m.role == "assistant"]
 
     if prior_user_msgs:
-        recent_joined = " ".join(prior_user_msgs[-2:] + [text])
+        recent_prior = prior_user_msgs[-2:]
+        # A split injection needs the CURRENT message to contribute part of the attack.
+        # If the earlier messages are already dangerous on their own, that attack was
+        # handled when it was sent; re-detecting it would block every later benign message.
+        prior_only_score, _ = _check_single_text(" ".join(recent_prior), "user")
+        recent_joined = " ".join(recent_prior + [text])
         joined_score, joined_reasons = _check_single_text(recent_joined, "user")
-        if joined_score >= 0.70 and current_score < 0.70:
+        if joined_score >= 0.70 and current_score < 0.70 and prior_only_score < 0.70:
             score = max(score, min(0.88, joined_score))
             extra_reasons.append("Multi-turn split injection detected across messages")
             for r in joined_reasons:

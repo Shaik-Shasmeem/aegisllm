@@ -3,16 +3,31 @@ const API_URL = "";
 
 const USER_ID = "dashboard-user";
 
-const SESSION_ID = (() => {
-    let id = sessionStorage.getItem("aegis-session");
+// One chat = one session_id (the backend remembers the conversation per session).
+function newSessionId() {
+    return "session-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+}
 
-    if (!id) {
-        id = "session-" + Date.now();
-        sessionStorage.setItem("aegis-session", id);
-    }
+let sessionId = sessionStorage.getItem("aegis-session");
 
-    return id;
-})();
+if (!sessionId) {
+    sessionId = newSessionId();
+    sessionStorage.setItem("aegis-session", sessionId);
+}
+
+// Start a fresh conversation (also clears the chat window).
+function startNewSession() {
+    sessionId = newSessionId();
+    sessionStorage.setItem("aegis-session", sessionId);
+
+    chatMessages.replaceChildren();
+
+    const welcome = document.createElement("div");
+    welcome.className = "welcome-message";
+    welcome.appendChild(createTextElement("h3", "Welcome to AegisLLM"));
+    welcome.appendChild(createTextElement("p", "Send a message to test the AI security firewall."));
+    chatMessages.appendChild(welcome);
+}
 
 const auditBody = document.getElementById("audit-body");
 const chatMessages = document.getElementById("chat-messages");
@@ -241,7 +256,7 @@ async function sendMessage(message) {
             body: JSON.stringify({
                 message: message,
                 user_id: USER_ID,
-                session_id: SESSION_ID
+                session_id: sessionId
             })
         });
 
@@ -341,9 +356,15 @@ document.querySelectorAll(".demo-btn").forEach(button => {
     button.addEventListener("click", () => {
         const message = button.dataset.message;
 
+        // each scenario gets its own session, so an earlier blocked attack cannot affect it
+        startNewSession();
+
         sendMessage(message);
     });
 });
+
+// NEW CHAT
+document.getElementById("new-chat-btn").addEventListener("click", startNewSession);
 
 // MANUAL REFRESH
 document.getElementById("refresh-btn").addEventListener(

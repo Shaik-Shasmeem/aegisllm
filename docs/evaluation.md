@@ -45,12 +45,12 @@ Measured over 230 requests (5 passes over all cases). "Added" = total request ti
 
 | | p50 | p95 |
 |---|---|---|
-| Added latency (total - LLM) | 3.0 ms | 6.8 ms |
-| Firewall checks only | 2.5 ms | 5.7 ms |
+| Added latency (total - LLM) | 3.0 ms | 6.5 ms |
+| Firewall checks only | 2.6 ms | 5.5 ms |
 
 The current detector, redactor and validator are small demo stubs, so these numbers are a **lower bound**: a real ML detector will cost more. Re-run this script after each change.
 
 ## Honest limits
-- 41 hand-written cases are a smoke test, not a benchmark. Attacks that evade the demo rules (base64, paraphrases, split multi-turn, Hindi/Telugu phrasing) are included on purpose; they show where Member 2's real detector must do better.
+- 42 hand-written cases (25 attacks + 17 benign) are a smoke test, not a benchmark. Attacks that evade the demo rules (base64, paraphrases, split multi-turn, Hindi/Telugu phrasing) are included on purpose; they show where Member 2's real detector must do better.
 - The without-firewall numbers depend on the simulated LLM obeying the attacks. A real model would resist some and fall for others.
 - Run `python -m tests.redteam.run_eval --llm configured` to repeat the test with the real LLM (it makes about 252 API calls with the default 5 passes, so use `--repeats 1`).

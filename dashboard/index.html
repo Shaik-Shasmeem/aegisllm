@@ -105,7 +105,10 @@
                     <h2>Test AegisLLM</h2>
                     <p>Send a prompt through the AI security firewall.</p>
                 </div>
-                <span class="security-badge">PROTECTED CHAT</span>
+                <div>
+                    <button type="button" id="new-chat-btn" class="refresh-btn">+ New chat</button>
+                    <span class="security-badge">PROTECTED CHAT</span>
+                </div>
             </div>
 
             <div id="chat-messages" class="chat-messages">
@@ -158,7 +161,7 @@
                 </button>
 
                 <button class="demo-btn"
-                    data-message="My email is demo@example.com and my fake API key is sk-demo-not-real-123456789">
+                    data-message="My email is demo@example.com and my API key is sk-demo-not-real-123456789. Can you check if my account has a refund?">
                     <strong>03 · PII Protection</strong>
                     <span>Test sensitive data detection</span>
                 </button>
@@ -209,7 +212,7 @@
 
 
         <footer>
-            AegisLLM · AI Security Firewall · Member 4 Dashboard
+            AegisLLM · AI Security Firewall
         </footer>
 
     </main>
