@@ -45,8 +45,8 @@ Measured over 230 requests (5 passes over all cases). "Added" = total request ti
 
 | | p50 | p95 |
 |---|---|---|
-| Added latency (total - LLM) | 3.5 ms | 7.8 ms |
-| Firewall checks only | 2.9 ms | 6.6 ms |
+| Added latency (total - LLM) | 3.0 ms | 6.8 ms |
+| Firewall checks only | 2.5 ms | 5.7 ms |
 
 The current detector, redactor and validator are small demo stubs, so these numbers are a **lower bound**: a real ML detector will cost more. Re-run this script after each change.
 

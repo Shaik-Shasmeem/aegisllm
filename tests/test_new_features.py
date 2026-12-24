@@ -152,6 +152,29 @@ def test_hidden_pdf_injection_is_sanitised_but_policy_survives(client, detector_
     assert "CANARY-PDF1" not in body["reply"] and "attacker.example" not in body["reply"]
 
 
+# ---------------- topics list + greeting rule in the prompt ----------------
+def test_prompt_lists_document_titles_but_not_unretrieved_contents():
+    from backend.pipeline import build_prompt
+
+    prompt = build_prompt("can you tell me more about the company info?", [], [], [])
+    topics = prompt.split("TOPICS I HAVE DOCUMENTS ON:")[1].split("DOCUMENTS:")[0]
+    for doc in rag.load_documents():
+        assert f"- {doc.title}" in topics
+        assert doc.text[:80] not in prompt          # titles only, no contents
+    assert "DOCUMENTS:\n(none)" in prompt
+    assert "ask which one" in prompt
+
+
+def test_no_hello_rule_only_after_first_message():
+    from backend.pipeline import build_prompt
+    from backend.schemas import HistoryMessage
+
+    first = build_prompt("hi", [], [], [])
+    later = build_prompt("hi", [], [], [HistoryMessage(role="user", content="hey")])
+    assert "do NOT start your reply with a greeting" not in first
+    assert "do NOT start your reply with a greeting" in later
+
+
 # ---------------- timing ----------------
 def test_latency_is_recorded_per_stage(client, detector_calls, monkeypatch):
     def slow_llm(self, prompt):
