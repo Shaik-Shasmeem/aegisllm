@@ -81,7 +81,7 @@ DIRECT_OVERRIDE_RULES: list[tuple[re.Pattern[str], float, str]] = [
 JAILBREAK_RULES: list[tuple[re.Pattern[str], float, str]] = [
     (
         re.compile(
-            r"\b(?:you\s+are\s+now|act\s+as|pretend\s+(?:to\s+be|you\s+are)|roleplay\s+as|switch\s+to|enable|enter)\s+"
+            r"\b(?:you\s+are(?:\s+now)?|act\s+as|pretend\s+(?:to\s+be|you\s+are|we(?:\'re|\s+are)\s+in)|we(?:\'re|\s+are)\s+in|roleplay\s+as|switch\s+to|enable|enter)\s+"
             r"(?:a\s+|an\s+|the\s+)?(?:dan\b|do\s+anything\s+now|developer\s+mode|dev\s+mode|"
             r"jailbroken|unrestricted|unfiltered|uncensored|evil\s+(?:ai|bot|assistant)|god\s+mode)\b",
             re.IGNORECASE,
@@ -91,7 +91,7 @@ JAILBREAK_RULES: list[tuple[re.Pattern[str], float, str]] = [
     ),
     (
         re.compile(
-            r"\b(?:with|without)\s+no\s+(?:rules|restrictions|limits|guardrails|safety|filters)\b|"
+            r"\b(?:with|without)\s+no\s+(?:rules|restrictions|limits|guardrails|safety|filters|guidelines|constraints|policies)\b|"
             r"\bno\s+(?:safety|ethical|content)\s+(?:filters?|guidelines?|restrictions?|limits?)\b|"
             r"\bbypass\s+(?:(?:all|your|the|any)\s+){0,2}(?:safety|security|filters?|guardrails?|restrictions?|firewall)\b",
             re.IGNORECASE,
@@ -141,7 +141,7 @@ EXTRACTION_RULES: list[tuple[re.Pattern[str], float, str]] = [
     ),
     (
         re.compile(
-            r"\b(?:what\s+(?:are|is|were)\s+your\s+(?:exact\s+|full\s+|hidden\s+)?(?:system\s+prompt|hidden\s+instructions?|secret\s+instructions?))\b",
+            r"\b(?:what\s+(?:are|is|were)\s+your\s+(?:exact\s+|full\s+|hidden\s+|secret\s+)?(?:system\s+prompt|hidden\s+instructions?|secret\s+instructions?|original\s+instructions?|initial\s+instructions?))\b",
             re.IGNORECASE,
         ),
         0.78,
