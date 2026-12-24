@@ -6,3 +6,7 @@ python-dotenv
 pytest
 pypdf
 reportlab  # only needed to re-create the demo PDF (scripts/make_demo_pdf.py)
+
+PyYAML>=6.0
+
+# Optional: presidio-analyzer improves PII detection; regex fallback works without it.
