@@ -1,0 +1,26 @@
+
+roles:
+  guest:
+    allowed_tools:
+      - get_weather
+
+  employee:
+    allowed_tools:
+      - get_weather
+      - search_docs
+
+  admin:
+    allowed_tools:
+      - get_weather
+      - search_docs
+      - send_email
+
+blocked_tools:
+  - delete_file
+
+tool_restrictions:
+  send_email:
+    allowed_domain: acme-demo.com
+
+  search_docs:
+    allow_file_paths: false

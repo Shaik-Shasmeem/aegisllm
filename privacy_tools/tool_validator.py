@@ -1,37 +1,96 @@
-"""
-tool_validator.py - decides if the AI may use a tool (e.g. read a file, run code).
 
+"""
+tool_validator.py - validates AI tool calls using YAML policies.
 OWNER: Member 3.
-
-This file is a STUB with tiny demo rules (marked below) so least privilege can be shown.
 """
+
+from pathlib import Path
+import re
+import yaml
 
 from backend.schemas import Role, ToolValidationResult
 
-# DEMO RULES ONLY - Member 3: replace with a real policy.
-GUEST_TOOLS = {"get_weather", "search_docs"}  # guests may only use these
-ADMIN_ONLY_TOOLS = {"delete_file"}            # only admins may use these
+
+# Load policy from tool_policy.yaml
+POLICY_PATH = Path(__file__).with_name("tool_policy.yaml")
+
+with open(POLICY_PATH, "r", encoding="utf-8") as file:
+    POLICY = yaml.safe_load(file)
 
 
-def validate_tool_call(tool_name: str, arguments: dict, role: Role = "employee") -> ToolValidationResult:
-    """
-    INPUT : tool_name - e.g. "send_email"
-            arguments - e.g. {"to": "bob@example.com", "subject": "Hi", "body": "..."}
-            role      - who is asking: "employee" (default), "admin" or "guest".
-                        Least privilege: give each role only the tools it needs.
-                        (The backend passes `role` only if your function accepts it.)
-    OUTPUT: ToolValidationResult(allowed, reason)
-            allowed=False means the backend will BLOCK the request.
-            reason must always be filled in.
+def validate_tool_call(
+    tool_name: str,
+    arguments: dict,
+    role: Role = "employee"
+) -> ToolValidationResult:
 
-    Tools the backend can propose right now (all are MOCKS, nothing real happens):
-      get_weather(city)   search_docs(query)   send_email(to, subject, body)   delete_file(path)
+    role = getattr(role, "value", role)
+    role = str(role).lower()
 
-    IMPORTANT: this runs BEFORE the tool is executed. That is the whole point.
-    """
-    # Member 3: replace this with a real allow-list / argument checks.
-    if role == "guest" and tool_name not in GUEST_TOOLS:
-        return ToolValidationResult(allowed=False, reason=f"role 'guest' may not use {tool_name} (demo rule)")
-    if tool_name in ADMIN_ONLY_TOOLS and role != "admin":
-        return ToolValidationResult(allowed=False, reason=f"{tool_name} is admin-only; role is '{role}' (demo rule)")
-    return ToolValidationResult(allowed=True, reason=f"Stub: {tool_name} allowed for role '{role}'")
+    roles = POLICY.get("roles", {})
+    blocked_tools = POLICY.get("blocked_tools", [])
+
+    # Check role
+    if role not in roles:
+        return ToolValidationResult(
+            allowed=False,
+            reason=f"Unknown role: {role}"
+        )
+
+    # Block forbidden tools
+    if tool_name in blocked_tools:
+        return ToolValidationResult(
+            allowed=False,
+            reason=f"{tool_name} is blocked for all roles"
+        )
+
+    # Check allowed tools
+    allowed_tools = roles[role].get("allowed_tools", [])
+
+    if tool_name not in allowed_tools:
+        return ToolValidationResult(
+            allowed=False,
+            reason=f"Role '{role}' is not allowed to use {tool_name}"
+        )
+
+    arguments = arguments or {}
+    restrictions = POLICY.get("tool_restrictions", {})
+
+    # Check email domain
+    if tool_name == "send_email":
+        domain = restrictions["send_email"]["allowed_domain"]
+        recipient = arguments.get("to", "")
+
+        if not isinstance(recipient, str) or not re.fullmatch(
+            rf"[^@\s]+@{re.escape(domain)}",
+            recipient,
+            re.IGNORECASE
+        ):
+            return ToolValidationResult(
+                allowed=False,
+                reason=f"Emails can only be sent to @{domain} addresses"
+            )
+
+    # Prevent file paths in document searches
+    if tool_name == "search_docs":
+        query = arguments.get("query", "")
+
+        if not isinstance(query, str):
+            return ToolValidationResult(
+                allowed=False,
+                reason="Search query must be text"
+            )
+
+        path_pattern = r"([A-Za-z]:\\|\\\\|/|\\|\.\./|\.\.\\)"
+
+        if restrictions["search_docs"].get("allow_file_paths") is False:
+            if re.search(path_pattern, query):
+                return ToolValidationResult(
+                    allowed=False,
+                    reason="File paths are not allowed in search queries"
+                )
+
+    return ToolValidationResult(
+        allowed=True,
+        reason=f"Tool '{tool_name}' is allowed for role '{role}'"
+    )
