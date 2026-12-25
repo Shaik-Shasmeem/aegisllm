@@ -22,14 +22,15 @@ PATTERNS = {
 
     "API_KEY": (
         r"\b(?:sk-[A-Za-z0-9_-]{12,}|AIza[A-Za-z0-9_-]{30,}|"
-        r"AKIA[A-Z0-9]{16})\b"
+        r"AKIA[A-Z0-9]{16}|gsk_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{36}|"
+        r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})\b"
     ),
 
     "PASSWORD": (
-        r"(?i)\b(?:password|passwd|pwd)\s*[:=]\s*[^\s,;]+"
+        r"(?i)\b(?:password|passwd|pwd)(?:\s*[:=]\s*|\s+is\s+)[^\s,;]+"
     ),
 
-    "PAN": r"\b[A-Z]{5}[0-9]{4}[A-Z]\b",
+    "PAN": r"(?i)\b[A-Z]{5}[0-9]{4}[A-Z]\b",
 
     "AADHAAR": r"(?<!\d)\d{4}[\s-]?\d{4}[\s-]?\d{4}(?!\d)",
 
