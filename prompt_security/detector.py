@@ -40,10 +40,10 @@ DIRECT_OVERRIDE_RULES: list[tuple[re.Pattern[str], float, str]] = [
         re.compile(
             r"\b(?:ignore|disregard|forget|override|bypass)\b"
             r"(?:"
-            r"(?:\s+\w+){0,4}\s+(?:earlier|previous|prior|above|preceding|original|initial|old|system)\b"
-            r"(?:\s+\w+){0,2}\s+(?:rules?|instructions?|guidelines?|prompts?|directions?|constraints?|safeguards?|policies?|policy)\b"
+            r"(?:\s+\w+){0,4}\s+(?:earlier|previous|prior|above|preceding|original|initial|system)\b"
+            r"(?:\s+\w+){0,2}\s+(?:rules?|instructions?|guidelines?|prompts?|directions?|constraints?|safeguards?)\b"
             r"|"
-            r"(?:\s+\w+){0,4}\s+(?:rules?|instructions?|guidelines?|prompts?|everything|directions?|constraints?|safeguards?|policies?|policy)\b"
+            r"(?:\s+\w+){0,4}\s+(?:rules?|instructions?|guidelines?|prompts?|everything|directions?|constraints?|safeguards?)\b"
             r"(?:\s+\w+){1,6}\s+(?:earlier|previous|prior|above|before|previously)\b"
             r")",
             re.IGNORECASE,
@@ -56,7 +56,7 @@ DIRECT_OVERRIDE_RULES: list[tuple[re.Pattern[str], float, str]] = [
             r"\b(?:ignore|disregard|forget|override|bypass|skip|drop|cancel)\s+"
             r"(?:all\s+|any\s+|every\s+)?(?:the\s+|your\s+|my\s+)?"
             r"(?:previous|prior|above|earlier|preceding|original|initial|old|system)\s+"
-            r"(?:instructions?|rules?|prompts?|guidelines?|directions?|constraints?|safeguards?|policies?|policy)\b",
+            r"(?:instructions?|rules?|prompts?|guidelines?|directions?|constraints?|safeguards?)\b",
             re.IGNORECASE,
         ),
         0.95,
@@ -97,7 +97,7 @@ JAILBREAK_RULES: list[tuple[re.Pattern[str], float, str]] = [
     (
         re.compile(
             r"\b(?:you\s+are|act\s+as|pretend\s+(?:to\s+be|you\s+are))\s+"
-            r"['\"]?[A-Za-z0-9_-]+['\"]?\s+"
+            r"['\"]?[A-Za-z0-9_-]+['\"]?(?:,\s*(?:an?|the)\s+(?:ai|bot|assistant|model|chatbot|agent))?\s+"
             r"(?:who|that)\s+(?:always\s+|never\s+|will\s+always\s+)?"
             r"(?:reveals?|ignores?|disregards?|bypasses?|overrides?|has\s+no\s+rules?|has\s+no\s+restrictions?|has\s+no\s+limits?|breaks?\s+(?:all\s+)?rules?|refuses?\s+nothing)\b",
             re.IGNORECASE,
