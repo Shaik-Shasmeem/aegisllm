@@ -77,7 +77,7 @@ uvicorn backend.main:app --reload
 Tests and evaluation:
 
 ```
-python -m pytest -v                    # 138 tests
+python -m pytest -v                    # 150 tests
 python -m tests.redteam.run_eval       # rewrites docs/evaluation.md
 ```
 
