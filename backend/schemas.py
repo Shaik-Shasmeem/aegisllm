@@ -10,6 +10,7 @@ it raises an error right away instead of causing a weird bug later.
 
 from datetime import datetime, timezone
 from typing import Any, Literal, Optional
+from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
@@ -93,7 +94,7 @@ class ChatRequest(BaseModel):
 
     message: str
     user_id: str = "anonymous"
-    session_id: str = "default"  # same session_id = same conversation (backend remembers it)
+    session_id: str = Field(default_factory=lambda: f"anon-{uuid4().hex}")  # none sent = private one-off chat
     role: Role = "employee"      # least privilege: the validator can allow different tools per role
 
 

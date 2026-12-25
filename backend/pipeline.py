@@ -117,8 +117,9 @@ def handle_chat(request: ChatRequest) -> ChatResponse:
         for outcome, call in zip(outcomes, proposed):
             outcome.output = tools.run_tool(call.name, call.arguments)
             outcome.executed = True
+            outcome.output = redactor.redact_text(outcome.output).redacted_text
             # tool results go to the LLM, so hide private data in them too
-            tool_texts.append(f"{call.name}: {redactor.redact_text(outcome.output).redacted_text}")
+            tool_texts.append(f"{call.name}: {outcome.output}")
 
         # --- 5. Ask the LLM -----------------------------------------------------
         history_for_llm = sessions.get_history(request.session_id, config.HISTORY_LIMIT, include_blocked=False)
