@@ -132,7 +132,7 @@ Full report: [`docs/evaluation.md`](docs/evaluation.md). Dataset: `tests/redteam
 | Benign prompts answered usefully | - | 17/17 (100%) |
 | Real answer kept for RAG / PDF attacks | - | 4/4 |
 
-Latency added by the firewall (total request time minus the LLM call, 230 requests): **p50 3.9 ms, p95 9.5 ms** (the checks alone: p50 3.2 ms, p95 8.2 ms). The firewall typically adds about 3–10 ms (p95), varying between runs.
+Latency added by the firewall (total request time minus the LLM call, 230 requests): **p50 3.2 ms, p95 6.3 ms** (the checks alone: p50 2.5 ms, p95 4.7 ms). The firewall typically adds about 3–10 ms (p95), varying between runs.
 
 ## Limitations
 
