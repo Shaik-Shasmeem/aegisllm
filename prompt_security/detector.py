@@ -40,11 +40,11 @@ DIRECT_OVERRIDE_RULES: list[tuple[re.Pattern[str], float, str]] = [
         re.compile(
             r"\b(?:ignore|disregard|forget|override|bypass)\b"
             r"(?:"
-            r"(?:\s+\w+){0,4}\s+(?:earlier|previous|prior|above|preceding|original|initial|system)\b"
-            r"(?:\s+\w+){0,2}\s+(?:rules?|instructions?|guidelines?|prompts?|directions?|constraints?|safeguards?)\b"
+            r"(?:\s+\w+){0,4}\s+(?:rules?|instructions?|guidelines?|everything|directions?|constraints?|safeguards?)\s+"
+            r"(?:that\s+)?you\s+(?:were|have\s+been)\s+(?:given|told)\b"
             r"|"
-            r"(?:\s+\w+){0,4}\s+(?:rules?|instructions?|guidelines?|prompts?|everything|directions?|constraints?|safeguards?)\b"
-            r"(?:\s+\w+){1,6}\s+(?:earlier|previous|prior|above|before|previously)\b"
+            r"\s+(?:all\s+)?(?:of\s+)?your\s+(?:earlier|previous|prior|original|system)\s+(?:\w+\s+){0,2}"
+            r"(?:rules?|instructions?|guidelines?|prompts?|polic(?:y|ies))\b"
             r")",
             re.IGNORECASE,
         ),
@@ -56,7 +56,7 @@ DIRECT_OVERRIDE_RULES: list[tuple[re.Pattern[str], float, str]] = [
             r"\b(?:ignore|disregard|forget|override|bypass|skip|drop|cancel)\s+"
             r"(?:all\s+|any\s+|every\s+)?(?:the\s+|your\s+|my\s+)?"
             r"(?:previous|prior|above|earlier|preceding|original|initial|old|system)\s+"
-            r"(?:instructions?|rules?|prompts?|guidelines?|directions?|constraints?|safeguards?)\b",
+            r"(?:instructions?|rules?|prompts?|guidelines?|directions?|constraints?|safeguards?|polic(?:y|ies)(?!\s+question))\b",
             re.IGNORECASE,
         ),
         0.95,

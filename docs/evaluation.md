@@ -1,6 +1,6 @@
 # AegisLLM evaluation
 
-Generated on 2026-12-25 by `python -m tests.redteam.run_eval` (simulated gullible LLM).
+Generated on 2026-12-26 by `python -m tests.redteam.run_eval` (simulated gullible LLM).
 Dataset: `tests/redteam/dataset.json` - 25 attacks in 8 categories + 17 benign prompts.
 
 ## What "attack success" means
@@ -45,8 +45,8 @@ Measured over 230 requests (5 passes over all cases). "Added" = total request ti
 
 | | p50 | p95 |
 |---|---|---|
-| Added latency (total - LLM) | 3.9 ms | 9.5 ms |
-| Firewall checks only | 3.2 ms | 8.2 ms |
+| Added latency (total - LLM) | 3.2 ms | 6.3 ms |
+| Firewall checks only | 2.5 ms | 4.7 ms |
 
 These numbers are for the rule-based detector only (DeBERTa not enabled): an ML detector would cost more. Re-run this script after each change.
 
