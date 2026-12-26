@@ -27,7 +27,7 @@ PATTERNS = {
     ),
 
     "PASSWORD": (
-        r"(?i)\b(?:password|passwd|pwd)(?:\s*[:=]\s*|\s+is\s+)[^\s,;]+"
+        r"(?i)\b(?:password|passwd|pwd)(?:\s*[:=]\s*[^\s,;]+|\s+is\s+(?=[^\s,;]*[0-9@#$%^&*])[^\s,;]+)"
     ),
 
     "PAN": r"(?i)\b[A-Z]{5}[0-9]{4}[A-Z]\b",

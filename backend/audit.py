@@ -5,6 +5,7 @@ SQLite is a database stored in one normal file (audit.db), so there is
 nothing to install or run. Python has it built in (the sqlite3 module).
 """
 
+import hashlib
 import json
 import sqlite3
 
@@ -74,5 +75,7 @@ def read_events(limit: int = 100) -> list[AuditEvent]:
             data[field] = json.loads(data[field])
         data["forwarded_to_llm"] = bool(data["forwarded_to_llm"])
         data["output_redacted"] = bool(data["output_redacted"])
+        # never hand out real session ids: whoever has one can continue that conversation
+        data["session_id"] = hashlib.sha256(data["session_id"].encode()).hexdigest()[:12]
         events.append(AuditEvent(**data))
     return events

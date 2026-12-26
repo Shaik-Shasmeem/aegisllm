@@ -92,7 +92,7 @@ class ToolOutcome(BaseModel):
 class ChatRequest(BaseModel):
     """What the client sends to POST /chat."""
 
-    message: str
+    message: str = Field(max_length=8000)
     user_id: str = "anonymous"
     session_id: str = Field(default_factory=lambda: f"anon-{uuid4().hex}")  # none sent = private one-off chat
     role: Role = "employee"      # least privilege: the validator can allow different tools per role
