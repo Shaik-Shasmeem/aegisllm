@@ -147,3 +147,5 @@ Latency added by the firewall (total request time minus the LLM call, 230 reques
 - **No authentication.** The role comes from the request (body or `X-Aegis-Role` header), so a real deployment must take it from a login. The dashboard has no role selector.
 - **No streaming** in the OpenAI proxy.
 - **Vague company questions** are answered by listing the available document titles; the LLM is instructed (not forced) to state facts only from retrieved documents, so a model can still ignore that instruction.
+## Demo Video
+https://youtu.be/zGbObSEyduU
